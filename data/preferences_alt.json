@@ -1,0 +1,18 @@
+{
+  "_comment": "비교용 선호 파일: 거주 지역/이동 허용치/버퍼/집중 블록 길이를 바꾼 사용자.",
+  "user_name": "김하늘",
+  "home_region": "일산",
+  "preferred_regions": ["일산", "강남"],
+  "max_one_way_travel_min": 90,
+  "travel_buffer_min": 40,
+  "work_hours": {"start": "09:00", "end": "19:00"},
+  "focus_block_max_min": 60,
+  "deadline_alert_hours": 48,
+  "deadline_safety_margin_min": 60,
+  "exclude": {
+    "keywords": ["(광고)", "[광고]", "할인", "쿠폰", "특가", "프로모션"],
+    "senders": ["promo@", "marketing@", "noreply@ad."],
+    "protected_blocks": [{"title": "점심", "start": "12:00", "end": "13:00"}],
+    "no_meeting_weekdays": ["토", "일"]
+  }
+}

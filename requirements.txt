@@ -1,0 +1,9 @@
+# 검증한 버전(2026-12-10 기준 샌드박스에서 실행 확인). 하한만 지정.
+langgraph>=1.0
+langchain-core>=1.0
+# 선택(--llm): Deep Agents + 모델 제공자 패키지 중 하나
+deepagents>=0.7
+python-dotenv>=1.0
+# 모델 제공자는 사용하는 것만 설치: pip install langchain-anthropic  또는  langchain-openai
+# 테스트
+pytest>=8.0
