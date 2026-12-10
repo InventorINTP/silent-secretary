@@ -1,0 +1,18 @@
+{
+  "_comment": "이 파일을 바꾸면 에이전트의 판단(게이트·충돌·대안·초안)이 달라진다. preferences_alt.json 과 비교해 보세요.",
+  "user_name": "김하늘",
+  "home_region": "판교",
+  "preferred_regions": ["판교", "분당", "강남"],
+  "max_one_way_travel_min": 50,
+  "travel_buffer_min": 20,
+  "work_hours": {"start": "09:00", "end": "19:00"},
+  "focus_block_max_min": 120,
+  "deadline_alert_hours": 48,
+  "deadline_safety_margin_min": 60,
+  "exclude": {
+    "keywords": ["(광고)", "[광고]", "할인", "쿠폰", "특가", "프로모션"],
+    "senders": ["promo@", "marketing@", "noreply@ad."],
+    "protected_blocks": [{"title": "점심", "start": "12:00", "end": "13:00"}],
+    "no_meeting_weekdays": ["토", "일"]
+  }
+}

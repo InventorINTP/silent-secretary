@@ -1,0 +1,7 @@
+{
+  "_comment": "재현용 승인 스크립트. 심사위원이 입력 없이 같은 결과를 얻도록 이벤트별 사용자 응답을 미리 적어 둡니다. 없는 이벤트는 defer(보류) 처리됩니다.",
+  "e01": {"decision": "approve"},
+  "e05": {"decision": "reject", "reason": "일산 모임은 이동 부담이 커서 회신하지 않고 직접 확인하겠음"},
+  "e06": {"decision": "approve"},
+  "e07": {"decision": "approve"}
+}

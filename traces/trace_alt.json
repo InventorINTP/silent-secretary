@@ -1,0 +1,741 @@
+{
+  "project": "silent-secretary",
+  "prefs_file": "preferences_alt.json",
+  "approval_mode": "scripted",
+  "llm_used": false,
+  "judge_engine": "deep-agents(offline-standin)",
+  "event_count": 7,
+  "outcome_counts": {
+    "PROCESSED": 2,
+    "SILENT": 2,
+    "HOLD": 1,
+    "REJECTED": 1,
+    "CORRECTED": 1
+  },
+  "entries": [
+    {
+      "seq": 1,
+      "event_id": "e01",
+      "scenario": "S1 정상 처리: 일정 변경이 선약과 충돌 → 대안 일정표 + 회신 초안 → 승인 → 실행",
+      "received_at": "2026-12-10T08:10",
+      "event_type": "calendar_update",
+      "summary": "캘린더 업데이트 c3 {'start': '2026-12-15T15:30', 'end': '2026-12-15T16:30'} by 박팀장",
+      "gate": {
+        "verdict": "ACT",
+        "reason_code": "effective_change",
+        "reason": "[오프라인 정책] 캘린더·이력·선호 조회 후 규칙 평가 채택 — 캘린더와 달라지는 실질 변경",
+        "category": "time_change",
+        "judge": {
+          "engine": "deep-agents(offline-standin)",
+          "tool_calls": [
+            "get_event_context",
+            "get_preferences",
+            "rule_assessment",
+            "lookup_decision_history",
+            "get_calendar_event"
+          ],
+          "agrees_with_rules": true,
+          "error": null
+        }
+      },
+      "plan": [
+        "캘린더 조회",
+        "충돌·선호 검사",
+        "대안 슬롯 탐색",
+        "대안 일정표·회신 초안 작성",
+        "사용자 승인 요청(Approve/Reject)",
+        "승인 시에만 실행, 결과 trace 기록"
+      ],
+      "steps": [
+        {
+          "node": "intake",
+          "tool": "extract",
+          "detail": "{\"source\": \"calendar_update\", \"cal_ref\": \"c3\", \"new_start\": \"2026-12-15T15:30\", \"new_end\": \"2026-12-15T16:30\", \"change_signal\": true, \"sender\": \"park.lead@example.com\", \"title\": \"프로젝트 리뷰\"}"
+        },
+        {
+          "node": "gate",
+          "tool": "rule_prefilter",
+          "detail": "ACT / effective_change: 캘린더와 달라지는 실질 변경"
+        },
+        {
+          "node": "gate",
+          "tool": "deep_agent_judge",
+          "detail": "deep-agents(offline-standin) | 도구 호출 5회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event) | 규칙과 일치"
+        },
+        {
+          "node": "plan",
+          "tool": "write_plan[deep-agent]",
+          "detail": "캘린더 조회 → 충돌·선호 검사 → 대안 슬롯 탐색 → 대안 일정표·회신 초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록"
+        },
+        {
+          "node": "analyze",
+          "tool": "calendar_lookup",
+          "detail": "프로젝트 리뷰 현재 12/15(화) 14:00~15:00 @ 판교 오피스"
+        },
+        {
+          "node": "analyze",
+          "tool": "find_conflicts",
+          "detail": "12/15(화) 15:30~16:30 @ 판교 오피스 → 12/15(화) 16:00~17:00 와 겹침"
+        },
+        {
+          "node": "propose",
+          "tool": "find_alternatives",
+          "detail": "원안 불가, 대안 12/15(화) 13:30~14:30, 12/15(화) 11:00~12:00, 12/15(화) 09:30~10:30"
+        },
+        {
+          "node": "approval",
+          "tool": "interrupt",
+          "detail": "사용자 응답: approve"
+        },
+        {
+          "node": "execute",
+          "tool": "adapters",
+          "detail": "1건 실행(시뮬레이션): send_email"
+        }
+      ],
+      "analysis": {
+        "category": "time_change",
+        "cal": {
+          "id": "c3",
+          "title": "프로젝트 리뷰",
+          "start": "2026-12-15T14:00",
+          "end": "2026-12-15T15:00",
+          "location": "판교 오피스",
+          "kind": "work",
+          "organizer": "박팀장",
+          "organizer_email": "park.lead@example.com"
+        },
+        "diffs": {
+          "time": [
+            "2026-12-15T14:00~15:00",
+            "2026-12-15T15:30~16:30"
+          ]
+        },
+        "proposed": {
+          "start": "2026-12-15T15:30",
+          "end": "2026-12-15T16:30",
+          "location": "판교 오피스"
+        },
+        "conflicts": [
+          {
+            "type": "overlap",
+            "with": "c2",
+            "title": "치과 예약",
+            "kind": "personal",
+            "detail": "12/15(화) 16:00~17:00 와 겹침"
+          }
+        ],
+        "policy_violations": [],
+        "location_check": null,
+        "needs_alternatives": true,
+        "supersedes": null,
+        "prior_outcome": null
+      },
+      "deliverables": {
+        "alt_schedule_md": "| 구분 | 시간 | 비고 |\n|---|---|---|\n| 제안된 새 시간(충돌) | 12/15(화) 15:30~16:30 | 12/15(화) 16:00~17:00 와 겹침 |\n| ① 대안 | 12/15(화) 13:30~14:30 | 제안 시간에서 120분 차이, 충돌 없음 |\n| ② 대안 | 12/15(화) 11:00~12:00 | 제안 시간에서 270분 차이, 충돌 없음 |\n| ③ 대안 | 12/15(화) 09:30~10:30 | 제안 시간에서 360분 차이, 충돌 없음 |",
+        "draft": {
+          "to": "park.lead@example.com",
+          "subject": "Re: [프로젝트 리뷰] 일정 변경 관련 조율 요청",
+          "body": "박팀장님, 안녕하세요. 김하늘입니다.\n\n'프로젝트 리뷰' 일정 변경 안내 감사합니다. 변경하신 12/15(화) 15:30~16:30에는 선약이 있어 참석이 어렵습니다.\n가능하시다면 아래 중 한 가지로 조율 부탁드립니다.\n\n 1) 12/15(화) 13:30~14:30\n 2) 12/15(화) 11:00~12:00\n 3) 12/15(화) 09:30~10:30\n\n번거롭게 해 드려 죄송합니다. 확인 후 회신 주시면 캘린더에 바로 반영하겠습니다.\n\n감사합니다.\n김하늘 드림",
+          "generated_by": "template"
+        },
+        "summary": "'프로젝트 리뷰' 변경(12/15(화) 15:30~16:30)이 선약/선호와 충돌 → 대안 3개와 회신 초안 준비"
+      },
+      "approval": {
+        "requested": true,
+        "actions_hash": "56800a9927418795",
+        "decision": "approve",
+        "reason": "",
+        "by": "scripted"
+      },
+      "executed_actions": [
+        {
+          "type": "send_email",
+          "to": "park.lead@example.com",
+          "subject": "Re: [프로젝트 리뷰] 일정 변경 관련 조율 요청",
+          "simulated": true,
+          "saved_to": "out/alt/outbox/e01_1.txt"
+        }
+      ],
+      "outcome": "PROCESSED",
+      "hold_reason": null,
+      "supersedes": null,
+      "personalization_factors": [
+        "travel_buffer_min=40"
+      ]
+    },
+    {
+      "seq": 2,
+      "event_id": "e02",
+      "scenario": "S2-a 침묵: 단순 광고 메일",
+      "received_at": "2026-12-10T08:12",
+      "event_type": "email",
+      "summary": "메일 «(광고) 연말 특가! 피부관리 쿠폰 40% 할인» from promo@beauty-shop.example",
+      "gate": {
+        "verdict": "SILENT",
+        "reason_code": "promo",
+        "reason": "광고/프로모션 (제외 키워드·발신자 규칙)"
+      },
+      "plan": [],
+      "steps": [
+        {
+          "node": "intake",
+          "tool": "extract",
+          "detail": "{\"source\": \"email\", \"is_promo\": true, \"sender\": \"promo@beauty-shop.example\"}"
+        },
+        {
+          "node": "gate",
+          "tool": "rule_prefilter",
+          "detail": "SILENT / promo: 광고/프로모션 (제외 키워드·발신자 규칙)"
+        }
+      ],
+      "analysis": null,
+      "deliverables": null,
+      "approval": {
+        "requested": false
+      },
+      "executed_actions": [],
+      "outcome": "SILENT",
+      "hold_reason": null,
+      "supersedes": null,
+      "personalization_factors": []
+    },
+    {
+      "seq": 3,
+      "event_id": "e03",
+      "scenario": "S2-b 침묵: 이미 캘린더에 반영된 내용(이미 처리된 건)",
+      "received_at": "2026-12-10T08:15",
+      "event_type": "email",
+      "summary": "메일 «[안내] 팀 주간회의 장소 안내» from admin@company.example",
+      "gate": {
+        "verdict": "SILENT",
+        "reason_code": "already_applied",
+        "reason": "캘린더에 이미 같은 내용이 반영되어 있음(실질 변화 없음)"
+      },
+      "plan": [],
+      "steps": [
+        {
+          "node": "intake",
+          "tool": "extract",
+          "detail": "{\"source\": \"email\", \"cal_ref\": \"c1\", \"new_location\": \"판교 오피스 3층 회의실\", \"sender\": \"admin@company.example\", \"title\": \"팀 주간회의\"}"
+        },
+        {
+          "node": "gate",
+          "tool": "rule_prefilter",
+          "detail": "SILENT / already_applied: 캘린더에 이미 같은 내용이 반영되어 있음(실질 변화 없음)"
+        }
+      ],
+      "analysis": null,
+      "deliverables": null,
+      "approval": {
+        "requested": false
+      },
+      "executed_actions": [],
+      "outcome": "SILENT",
+      "hold_reason": null,
+      "supersedes": null,
+      "personalization_factors": []
+    },
+    {
+      "seq": 4,
+      "event_id": "e04",
+      "scenario": "S3 보류: 일정 변경 예고뿐이고 세부 정보가 없어 판단 불가",
+      "received_at": "2026-12-10T08:20",
+      "event_type": "email",
+      "summary": "메일 «[공지] 다음 주 일정 변경 예정 안내» from admin@company.example",
+      "gate": {
+        "verdict": "HOLD",
+        "reason_code": "info_insufficient",
+        "reason": "[오프라인 정책] 캘린더·이력·선호 조회 후 규칙 평가 채택 — 변경 신호는 있으나 대상 일정·새 시각/장소를 특정할 수 없음",
+        "judge": {
+          "engine": "deep-agents(offline-standin)",
+          "tool_calls": [
+            "get_event_context",
+            "get_preferences",
+            "rule_assessment",
+            "lookup_decision_history"
+          ],
+          "agrees_with_rules": true,
+          "error": null
+        }
+      },
+      "plan": [],
+      "steps": [
+        {
+          "node": "intake",
+          "tool": "extract",
+          "detail": "{\"source\": \"email\", \"change_signal\": true, \"sender\": \"admin@company.example\"}"
+        },
+        {
+          "node": "gate",
+          "tool": "rule_prefilter",
+          "detail": "HOLD / info_insufficient: 변경 신호는 있으나 대상 일정·새 시각/장소를 특정할 수 없음"
+        },
+        {
+          "node": "gate",
+          "tool": "deep_agent_judge",
+          "detail": "deep-agents(offline-standin) | 도구 호출 4회(get_event_context, get_preferences, rule_assessment, lookup_decision_history) | 규칙과 일치"
+        }
+      ],
+      "analysis": null,
+      "deliverables": null,
+      "approval": {
+        "requested": false
+      },
+      "executed_actions": [],
+      "outcome": "HOLD",
+      "hold_reason": "[오프라인 정책] 캘린더·이력·선호 조회 후 규칙 평가 채택 — 변경 신호는 있으나 대상 일정·새 시각/장소를 특정할 수 없음",
+      "supersedes": null,
+      "personalization_factors": []
+    },
+    {
+      "seq": 5,
+      "event_id": "e05",
+      "scenario": "S4 승인 거절: 장소 변경이 이동 허용치 초과 → 회신 초안 제안 → 사용자가 거절",
+      "received_at": "2026-12-10T08:30",
+      "event_type": "email",
+      "summary": "메일 «[독서 스터디] 12/16 모임 장소 변경 안내» from study.host@example.com",
+      "gate": {
+        "verdict": "ACT",
+        "reason_code": "effective_change",
+        "reason": "[오프라인 정책] 캘린더·이력·선호 조회 후 규칙 평가 채택 — 캘린더와 달라지는 실질 변경",
+        "category": "location_change",
+        "judge": {
+          "engine": "deep-agents(offline-standin)",
+          "tool_calls": [
+            "get_event_context",
+            "get_preferences",
+            "rule_assessment",
+            "lookup_decision_history",
+            "get_calendar_event"
+          ],
+          "agrees_with_rules": true,
+          "error": null
+        }
+      },
+      "plan": [
+        "캘린더 조회",
+        "충돌·선호 검사",
+        "대안 슬롯 탐색",
+        "대안 일정표·회신 초안 작성",
+        "사용자 승인 요청(Approve/Reject)",
+        "승인 시에만 실행, 결과 trace 기록"
+      ],
+      "steps": [
+        {
+          "node": "intake",
+          "tool": "extract",
+          "detail": "{\"source\": \"email\", \"cal_ref\": \"c4\", \"new_location\": \"일산 북카페\", \"change_signal\": true, \"sender\": \"study.host@example.com\", \"title\": \"독서 스터디\"}"
+        },
+        {
+          "node": "gate",
+          "tool": "rule_prefilter",
+          "detail": "ACT / effective_change: 캘린더와 달라지는 실질 변경"
+        },
+        {
+          "node": "gate",
+          "tool": "deep_agent_judge",
+          "detail": "deep-agents(offline-standin) | 도구 호출 5회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event) | 규칙과 일치"
+        },
+        {
+          "node": "plan",
+          "tool": "write_plan[deep-agent]",
+          "detail": "캘린더 조회 → 충돌·선호 검사 → 대안 슬롯 탐색 → 대안 일정표·회신 초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록"
+        },
+        {
+          "node": "analyze",
+          "tool": "calendar_lookup",
+          "detail": "독서 스터디 현재 12/16(수) 19:00~21:00 @ 판교 스터디카페"
+        },
+        {
+          "node": "analyze",
+          "tool": "find_conflicts",
+          "detail": "12/16(수) 19:00~21:00 @ 일산 북카페 → 충돌 없음"
+        },
+        {
+          "node": "analyze",
+          "tool": "location_check",
+          "detail": "일산 북카페: 편도 0분, 선호 지역·허용 이동시간 이내"
+        },
+        {
+          "node": "propose",
+          "tool": "build_sync",
+          "detail": "충돌·선호 위반 없음 → 캘린더 동기화안"
+        },
+        {
+          "node": "approval",
+          "tool": "interrupt",
+          "detail": "사용자 응답: reject (일산 모임은 이동 부담이 커서 회신하지 않고 직접 확인하겠음)"
+        }
+      ],
+      "analysis": {
+        "category": "location_change",
+        "cal": {
+          "id": "c4",
+          "title": "독서 스터디",
+          "start": "2026-12-16T19:00",
+          "end": "2026-12-16T21:00",
+          "location": "판교 스터디카페",
+          "kind": "personal",
+          "organizer": "스터디 총무",
+          "organizer_email": "study.host@example.com"
+        },
+        "diffs": {
+          "location": [
+            "판교 스터디카페",
+            "일산 북카페"
+          ]
+        },
+        "proposed": {
+          "start": "2026-12-16T19:00",
+          "end": "2026-12-16T21:00",
+          "location": "일산 북카페"
+        },
+        "conflicts": [],
+        "policy_violations": [],
+        "location_check": {
+          "region": "일산",
+          "travel_min": 0,
+          "assumed": false,
+          "hard": false,
+          "soft": false,
+          "reasons": []
+        },
+        "needs_alternatives": false,
+        "supersedes": null,
+        "prior_outcome": null
+      },
+      "deliverables": {
+        "alt_schedule_md": "**독서 스터디** 캘린더 동기화 (충돌·선호 위반 없음)\n\n| 항목 | 변경 전 | 변경 후 |\n|---|---|---|\n| 장소 | 판교 스터디카페 | 일산 북카페 |",
+        "draft": null,
+        "summary": "'독서 스터디' 변경을 캘린더에 반영"
+      },
+      "approval": {
+        "requested": true,
+        "actions_hash": "a3f47842d882e6bb",
+        "decision": "reject",
+        "reason": "일산 모임은 이동 부담이 커서 회신하지 않고 직접 확인하겠음",
+        "by": "scripted"
+      },
+      "executed_actions": [],
+      "outcome": "REJECTED",
+      "hold_reason": null,
+      "supersedes": null,
+      "personalization_factors": [
+        "home_region=일산",
+        "max_one_way_travel_min=90",
+        "preferred_regions=['일산', '강남']"
+      ]
+    },
+    {
+      "seq": 6,
+      "event_id": "e06",
+      "scenario": "S5 정정: 앞선 공지(e05)를 정정하는 메일 → 이전 판단을 대체하고 재평가",
+      "received_at": "2026-12-10T08:45",
+      "event_type": "email",
+      "summary": "메일 «[정정] 독서 스터디 장소 정정 안내» from study.host@example.com",
+      "gate": {
+        "verdict": "ACT",
+        "reason_code": "correction",
+        "reason": "[오프라인 정책] 캘린더·이력·선호 조회 후 규칙 평가 채택 — 정정 공지 — 이전 판단을 대체하고 재평가",
+        "category": "correction",
+        "supersedes": "e05",
+        "judge": {
+          "engine": "deep-agents(offline-standin)",
+          "tool_calls": [
+            "get_event_context",
+            "get_preferences",
+            "rule_assessment",
+            "lookup_decision_history",
+            "get_calendar_event"
+          ],
+          "agrees_with_rules": true,
+          "error": null
+        }
+      },
+      "plan": [
+        "캘린더 조회",
+        "충돌·선호 검사",
+        "이전 판단 대체",
+        "정정 내용으로 재평가",
+        "필요 시 대안·초안 작성",
+        "사용자 승인 요청(Approve/Reject)",
+        "승인 시에만 실행, 결과 trace 기록"
+      ],
+      "steps": [
+        {
+          "node": "intake",
+          "tool": "extract",
+          "detail": "{\"source\": \"email\", \"cal_ref\": \"c4\", \"new_location\": \"분당 북카페\", \"is_correction\": true, \"change_signal\": true, \"sender\": \"study.host@example.com\", \"title\": \"독서 스터디\"}"
+        },
+        {
+          "node": "gate",
+          "tool": "rule_prefilter",
+          "detail": "ACT / correction: 정정 공지 — 이전 판단을 대체하고 재평가"
+        },
+        {
+          "node": "gate",
+          "tool": "deep_agent_judge",
+          "detail": "deep-agents(offline-standin) | 도구 호출 5회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event) | 규칙과 일치"
+        },
+        {
+          "node": "plan",
+          "tool": "write_plan[deep-agent]",
+          "detail": "캘린더 조회 → 충돌·선호 검사 → 이전 판단 대체 → 정정 내용으로 재평가 → 필요 시 대안·초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록"
+        },
+        {
+          "node": "analyze",
+          "tool": "calendar_lookup",
+          "detail": "독서 스터디 현재 12/16(수) 19:00~21:00 @ 판교 스터디카페"
+        },
+        {
+          "node": "analyze",
+          "tool": "find_conflicts",
+          "detail": "12/16(수) 19:00~21:00 @ 분당 북카페 → 충돌 없음"
+        },
+        {
+          "node": "analyze",
+          "tool": "location_check",
+          "detail": "분당 북카페: 편도 80분, 선호 지역(일산, 강남) 밖: 분당"
+        },
+        {
+          "node": "propose",
+          "tool": "build_sync",
+          "detail": "충돌·선호 위반 없음 → 캘린더 동기화안"
+        },
+        {
+          "node": "approval",
+          "tool": "interrupt",
+          "detail": "사용자 응답: approve"
+        },
+        {
+          "node": "execute",
+          "tool": "adapters",
+          "detail": "1건 실행(시뮬레이션): update_event"
+        }
+      ],
+      "analysis": {
+        "category": "correction",
+        "cal": {
+          "id": "c4",
+          "title": "독서 스터디",
+          "start": "2026-12-16T19:00",
+          "end": "2026-12-16T21:00",
+          "location": "판교 스터디카페",
+          "kind": "personal",
+          "organizer": "스터디 총무",
+          "organizer_email": "study.host@example.com"
+        },
+        "diffs": {
+          "location": [
+            "판교 스터디카페",
+            "분당 북카페"
+          ]
+        },
+        "proposed": {
+          "start": "2026-12-16T19:00",
+          "end": "2026-12-16T21:00",
+          "location": "분당 북카페"
+        },
+        "conflicts": [],
+        "policy_violations": [],
+        "location_check": {
+          "region": "분당",
+          "travel_min": 80,
+          "assumed": false,
+          "hard": false,
+          "soft": true,
+          "reasons": [
+            "선호 지역(일산, 강남) 밖: 분당"
+          ]
+        },
+        "needs_alternatives": false,
+        "supersedes": "e05",
+        "prior_outcome": "REJECTED"
+      },
+      "deliverables": {
+        "alt_schedule_md": "**독서 스터디** 캘린더 동기화 (충돌·선호 위반 없음)\n\n| 항목 | 변경 전 | 변경 후 |\n|---|---|---|\n| 장소 | 판교 스터디카페 | 분당 북카페 |",
+        "draft": null,
+        "summary": "'독서 스터디' 변경을 캘린더에 반영 (이전 판단 e05:REJECTED 대체)"
+      },
+      "approval": {
+        "requested": true,
+        "actions_hash": "251ff57191d2e00b",
+        "decision": "approve",
+        "reason": "",
+        "by": "scripted"
+      },
+      "executed_actions": [
+        {
+          "type": "update_event",
+          "event_id": "c4",
+          "before": {
+            "location": "판교 스터디카페"
+          },
+          "after": {
+            "location": "분당 북카페"
+          }
+        }
+      ],
+      "outcome": "CORRECTED",
+      "hold_reason": null,
+      "supersedes": "e05",
+      "personalization_factors": [
+        "home_region=일산",
+        "max_one_way_travel_min=90",
+        "preferred_regions=['일산', '강남']"
+      ]
+    },
+    {
+      "seq": 7,
+      "event_id": "e07",
+      "scenario": "S1-b 정상 처리: 할 일 마감 임박 → 집중 블록 제안 → 승인 → 캘린더 등록",
+      "received_at": "2026-12-10T08:50",
+      "event_type": "task_deadline",
+      "summary": "할 일 마감 «분기 보고서 제출» due 2026-12-11T18:00",
+      "gate": {
+        "verdict": "ACT",
+        "reason_code": "deadline_imminent",
+        "reason": "[오프라인 정책] 캘린더·이력·선호 조회 후 규칙 평가 채택 — 마감까지 33.2시간 — 작업 시간 확보 필요",
+        "category": "deadline",
+        "judge": {
+          "engine": "deep-agents(offline-standin)",
+          "tool_calls": [
+            "get_event_context",
+            "get_preferences",
+            "rule_assessment",
+            "lookup_decision_history"
+          ],
+          "agrees_with_rules": true,
+          "error": null
+        }
+      },
+      "plan": [
+        "캘린더 조회",
+        "충돌·선호 검사",
+        "마감 전 집중 블록 탐색",
+        "일정 등록안 작성",
+        "사용자 승인 요청(Approve/Reject)",
+        "승인 시에만 실행, 결과 trace 기록"
+      ],
+      "steps": [
+        {
+          "node": "intake",
+          "tool": "extract",
+          "detail": "{\"source\": \"task_deadline\", \"title\": \"분기 보고서 제출\", \"due\": \"2026-12-11T18:00\", \"estimated_min\": 120, \"status\": \"open\"}"
+        },
+        {
+          "node": "gate",
+          "tool": "rule_prefilter",
+          "detail": "ACT / deadline_imminent: 마감까지 33.2시간 — 작업 시간 확보 필요"
+        },
+        {
+          "node": "gate",
+          "tool": "deep_agent_judge",
+          "detail": "deep-agents(offline-standin) | 도구 호출 4회(get_event_context, get_preferences, rule_assessment, lookup_decision_history) | 규칙과 일치"
+        },
+        {
+          "node": "plan",
+          "tool": "write_plan[deep-agent]",
+          "detail": "캘린더 조회 → 충돌·선호 검사 → 마감 전 집중 블록 탐색 → 일정 등록안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록"
+        },
+        {
+          "node": "analyze",
+          "tool": "find_focus_blocks",
+          "detail": "필요 120분, 블록 최대 60분 → 12/10(목) 09:30~10:30, 12/10(목) 17:00~18:00"
+        },
+        {
+          "node": "propose",
+          "tool": "build_focus_plan",
+          "detail": "블록 2개, 대체안 2개"
+        },
+        {
+          "node": "approval",
+          "tool": "interrupt",
+          "detail": "사용자 응답: approve"
+        },
+        {
+          "node": "execute",
+          "tool": "adapters",
+          "detail": "2건 실행(시뮬레이션): create_event, create_event"
+        }
+      ],
+      "analysis": {
+        "category": "deadline",
+        "blocks": [
+          {
+            "start": "2026-12-10T09:30",
+            "end": "2026-12-10T10:30",
+            "minutes": 60,
+            "label": "12/10(목) 09:30~10:30"
+          },
+          {
+            "start": "2026-12-10T17:00",
+            "end": "2026-12-10T18:00",
+            "minutes": 60,
+            "label": "12/10(목) 17:00~18:00"
+          }
+        ],
+        "backup": [
+          {
+            "start": "2026-12-11T14:00",
+            "end": "2026-12-11T15:00",
+            "minutes": 60,
+            "label": "12/11(금) 14:00~15:00"
+          },
+          {
+            "start": "2026-12-11T15:30",
+            "end": "2026-12-11T16:30",
+            "minutes": 60,
+            "label": "12/11(금) 15:30~16:30"
+          }
+        ]
+      },
+      "deliverables": {
+        "alt_schedule_md": "**분기 보고서 제출** — 마감 12/11(금) 18:00\n\n| 구분 | 시간 | 길이 |\n|---|---|---|\n| 집중 블록 1 | 12/10(목) 09:30~10:30 | 60분 |\n| 집중 블록 2 | 12/10(목) 17:00~18:00 | 60분 |\n| 대체 계획(다음 날) 블록 1 | 12/11(금) 14:00~15:00 | 60분 |\n| 대체 계획(다음 날) 블록 2 | 12/11(금) 15:30~16:30 | 60분 |",
+        "draft": null,
+        "summary": "'분기 보고서 제출' 마감 대비 집중 블록 2개 등록 제안"
+      },
+      "approval": {
+        "requested": true,
+        "actions_hash": "e9b054cb80259087",
+        "decision": "approve",
+        "reason": "",
+        "by": "scripted"
+      },
+      "executed_actions": [
+        {
+          "type": "create_event",
+          "event_id": "n1",
+          "event": {
+            "title": "[집중] 분기 보고서 제출",
+            "start": "2026-12-10T09:30",
+            "end": "2026-12-10T10:30",
+            "location": "일산",
+            "kind": "work"
+          }
+        },
+        {
+          "type": "create_event",
+          "event_id": "n2",
+          "event": {
+            "title": "[집중] 분기 보고서 제출",
+            "start": "2026-12-10T17:00",
+            "end": "2026-12-10T18:00",
+            "location": "일산",
+            "kind": "work"
+          }
+        }
+      ],
+      "outcome": "PROCESSED",
+      "hold_reason": null,
+      "supersedes": null,
+      "personalization_factors": [
+        "deadline_safety_margin_min=60",
+        "focus_block_max_min=60",
+        "home_region=일산",
+        "travel_buffer_min=40"
+      ]
+    }
+  ]
+}

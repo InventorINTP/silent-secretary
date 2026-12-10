@@ -1,0 +1,16 @@
+[
+  {"id": "c1", "title": "팀 주간회의", "start": "2026-12-14T10:00", "end": "2026-12-14T11:00",
+   "location": "판교 오피스 3층 회의실", "kind": "work"},
+  {"id": "c2", "title": "치과 예약", "start": "2026-12-15T16:00", "end": "2026-12-15T17:00",
+   "location": "강남 치과", "kind": "personal"},
+  {"id": "c3", "title": "프로젝트 리뷰", "start": "2026-12-15T14:00", "end": "2026-12-15T15:00",
+   "location": "판교 오피스", "kind": "work",
+   "organizer": "박팀장", "organizer_email": "park.lead@example.com"},
+  {"id": "c4", "title": "독서 스터디", "start": "2026-12-16T19:00", "end": "2026-12-16T21:00",
+   "location": "판교 스터디카페", "kind": "personal",
+   "organizer": "스터디 총무", "organizer_email": "study.host@example.com"},
+  {"id": "c5", "title": "고객 미팅", "start": "2026-12-10T13:00", "end": "2026-12-10T15:00",
+   "location": "강남 고객사", "kind": "work"},
+  {"id": "c6", "title": "디자인 싱크", "start": "2026-12-11T10:00", "end": "2026-12-11T12:00",
+   "location": "판교 오피스", "kind": "work"}
+]
