@@ -87,7 +87,8 @@ def build_graph(rt: Runtime):
         agent_plan = g.get("plan")  # Deep Agent 가 작성한 계획 (실패 시 규칙 기본 계획으로 폴백)
         p = agent_plan or gatemod.plan_for(g["category"])
         src = "deep-agent" if agent_plan else "rules"
-        return {"plan": p, "steps": [S("plan", f"write_plan[{src}]", " → ".join(p))]}
+        tag = f"[{g['plan_source']}] " if agent_plan and g.get("plan_source") else ""  # write_todos | json
+        return {"plan": p, "steps": [S("plan", f"write_plan[{src}]", tag + " → ".join(p))]}
 
     # ------------------------------------------------------------ analyze
     def analyze(state: AgentState):
