@@ -23,7 +23,7 @@
       "gate": {
         "verdict": "ACT",
         "reason_code": "effective_change",
-        "reason": "[오프라인 정책] 캘린더·이력·선호 조회 후 규칙 평가 채택 — 캘린더와 달라지는 실질 변경",
+        "reason": "[오프라인 정책] 조회·위임(감사 evidence_ok=True, 방해비용 impact=medium) 후 규칙 평가 채택 — 캘린더와 달라지는 실질 변경",
         "category": "time_change",
         "judge": {
           "engine": "deep-agents(offline-standin)",
@@ -32,8 +32,42 @@
             "get_preferences",
             "rule_assessment",
             "lookup_decision_history",
-            "get_calendar_event"
+            "get_calendar_event",
+            "write_todos",
+            "task",
+            "task"
           ],
+          "delegations": [
+            "evidence-auditor",
+            "interruption-cost-analyst"
+          ],
+          "subagent_reports": {
+            "evidence-auditor": {
+              "evidence_ok": true,
+              "already_applied": false,
+              "already_handled": false,
+              "missing_info": [],
+              "findings": [
+                "규칙 평가 ACT/effective_change",
+                "관련 처리 이력 0건"
+              ]
+            },
+            "interruption-cost-analyst": {
+              "impact": "medium",
+              "cost_of_interrupting": "사용자 승인 1회 요청 (승인 전 외부 행동 없음)",
+              "cost_of_silence": "알리지 않으면 변경된 일정/장소를 모르고 지나칠 수 있음",
+              "reversible": true
+            }
+          },
+          "todos": [
+            "캘린더 조회",
+            "충돌·선호 검사",
+            "대안 슬롯 탐색",
+            "대안 일정표·회신 초안 작성",
+            "사용자 승인 요청(Approve/Reject)",
+            "승인 시에만 실행, 결과 trace 기록"
+          ],
+          "plan_source": "write_todos",
           "agrees_with_rules": true,
           "error": null
         }
@@ -60,12 +94,12 @@
         {
           "node": "gate",
           "tool": "deep_agent_judge",
-          "detail": "deep-agents(offline-standin) | 도구 호출 5회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event) | 규칙과 일치"
+          "detail": "deep-agents(offline-standin) | 도구 호출 8회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event, write_todos, task) | 위임: evidence-auditor, interruption-cost-analyst | 계획 출처: write_todos | 규칙과 일치"
         },
         {
           "node": "plan",
           "tool": "write_plan[deep-agent]",
-          "detail": "캘린더 조회 → 충돌·선호 검사 → 대안 슬롯 탐색 → 대안 일정표·회신 초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록"
+          "detail": "[write_todos] 캘린더 조회 → 충돌·선호 검사 → 대안 슬롯 탐색 → 대안 일정표·회신 초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록"
         },
         {
           "node": "analyze",
@@ -246,15 +280,46 @@
       "gate": {
         "verdict": "HOLD",
         "reason_code": "info_insufficient",
-        "reason": "[오프라인 정책] 캘린더·이력·선호 조회 후 규칙 평가 채택 — 변경 신호는 있으나 대상 일정·새 시각/장소를 특정할 수 없음",
+        "reason": "[오프라인 정책] 조회·위임(감사 evidence_ok=False, 방해비용 impact=medium) 후 규칙 평가 채택 — 변경 신호는 있으나 대상 일정·새 시각/장소를 특정할 수 없음",
         "judge": {
           "engine": "deep-agents(offline-standin)",
           "tool_calls": [
             "get_event_context",
             "get_preferences",
             "rule_assessment",
-            "lookup_decision_history"
+            "lookup_decision_history",
+            "write_todos",
+            "task",
+            "task"
           ],
+          "delegations": [
+            "evidence-auditor",
+            "interruption-cost-analyst"
+          ],
+          "subagent_reports": {
+            "evidence-auditor": {
+              "evidence_ok": false,
+              "already_applied": false,
+              "already_handled": false,
+              "missing_info": [
+                "대상 일정 또는 새 시각/장소"
+              ],
+              "findings": [
+                "규칙 평가 HOLD/info_insufficient",
+                "관련 처리 이력 1건"
+              ]
+            },
+            "interruption-cost-analyst": {
+              "impact": "medium",
+              "cost_of_interrupting": "사용자 승인 1회 요청 (승인 전 외부 행동 없음)",
+              "cost_of_silence": "알리지 않으면 변경된 일정/장소를 모르고 지나칠 수 있음",
+              "reversible": true
+            }
+          },
+          "todos": [
+            "보류: 후속 공지/정보가 올 때까지 대기, 외부 행동 없음"
+          ],
+          "plan_source": null,
           "agrees_with_rules": true,
           "error": null
         }
@@ -274,7 +339,7 @@
         {
           "node": "gate",
           "tool": "deep_agent_judge",
-          "detail": "deep-agents(offline-standin) | 도구 호출 4회(get_event_context, get_preferences, rule_assessment, lookup_decision_history) | 규칙과 일치"
+          "detail": "deep-agents(offline-standin) | 도구 호출 7회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, write_todos, task) | 위임: evidence-auditor, interruption-cost-analyst | 계획 출처: - | 규칙과 일치"
         }
       ],
       "analysis": null,
@@ -284,7 +349,7 @@
       },
       "executed_actions": [],
       "outcome": "HOLD",
-      "hold_reason": "[오프라인 정책] 캘린더·이력·선호 조회 후 규칙 평가 채택 — 변경 신호는 있으나 대상 일정·새 시각/장소를 특정할 수 없음",
+      "hold_reason": "[오프라인 정책] 조회·위임(감사 evidence_ok=False, 방해비용 impact=medium) 후 규칙 평가 채택 — 변경 신호는 있으나 대상 일정·새 시각/장소를 특정할 수 없음",
       "supersedes": null,
       "personalization_factors": []
     },
@@ -298,7 +363,7 @@
       "gate": {
         "verdict": "ACT",
         "reason_code": "effective_change",
-        "reason": "[오프라인 정책] 캘린더·이력·선호 조회 후 규칙 평가 채택 — 캘린더와 달라지는 실질 변경",
+        "reason": "[오프라인 정책] 조회·위임(감사 evidence_ok=True, 방해비용 impact=medium) 후 규칙 평가 채택 — 캘린더와 달라지는 실질 변경",
         "category": "location_change",
         "judge": {
           "engine": "deep-agents(offline-standin)",
@@ -307,8 +372,42 @@
             "get_preferences",
             "rule_assessment",
             "lookup_decision_history",
-            "get_calendar_event"
+            "get_calendar_event",
+            "write_todos",
+            "task",
+            "task"
           ],
+          "delegations": [
+            "evidence-auditor",
+            "interruption-cost-analyst"
+          ],
+          "subagent_reports": {
+            "evidence-auditor": {
+              "evidence_ok": true,
+              "already_applied": false,
+              "already_handled": false,
+              "missing_info": [],
+              "findings": [
+                "규칙 평가 ACT/effective_change",
+                "관련 처리 이력 0건"
+              ]
+            },
+            "interruption-cost-analyst": {
+              "impact": "medium",
+              "cost_of_interrupting": "사용자 승인 1회 요청 (승인 전 외부 행동 없음)",
+              "cost_of_silence": "알리지 않으면 변경된 일정/장소를 모르고 지나칠 수 있음",
+              "reversible": true
+            }
+          },
+          "todos": [
+            "캘린더 조회",
+            "충돌·선호 검사",
+            "대안 슬롯 탐색",
+            "대안 일정표·회신 초안 작성",
+            "사용자 승인 요청(Approve/Reject)",
+            "승인 시에만 실행, 결과 trace 기록"
+          ],
+          "plan_source": "write_todos",
           "agrees_with_rules": true,
           "error": null
         }
@@ -335,12 +434,12 @@
         {
           "node": "gate",
           "tool": "deep_agent_judge",
-          "detail": "deep-agents(offline-standin) | 도구 호출 5회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event) | 규칙과 일치"
+          "detail": "deep-agents(offline-standin) | 도구 호출 8회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event, write_todos, task) | 위임: evidence-auditor, interruption-cost-analyst | 계획 출처: write_todos | 규칙과 일치"
         },
         {
           "node": "plan",
           "tool": "write_plan[deep-agent]",
-          "detail": "캘린더 조회 → 충돌·선호 검사 → 대안 슬롯 탐색 → 대안 일정표·회신 초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록"
+          "detail": "[write_todos] 캘린더 조회 → 충돌·선호 검사 → 대안 슬롯 탐색 → 대안 일정표·회신 초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록"
         },
         {
           "node": "analyze",
@@ -445,7 +544,7 @@
       "gate": {
         "verdict": "ACT",
         "reason_code": "correction",
-        "reason": "[오프라인 정책] 캘린더·이력·선호 조회 후 규칙 평가 채택 — 정정 공지 — 이전 판단을 대체하고 재평가",
+        "reason": "[오프라인 정책] 조회·위임(감사 evidence_ok=True, 방해비용 impact=medium) 후 규칙 평가 채택 — 정정 공지 — 이전 판단을 대체하고 재평가",
         "category": "correction",
         "supersedes": "e05",
         "judge": {
@@ -455,8 +554,43 @@
             "get_preferences",
             "rule_assessment",
             "lookup_decision_history",
-            "get_calendar_event"
+            "get_calendar_event",
+            "write_todos",
+            "task",
+            "task"
           ],
+          "delegations": [
+            "evidence-auditor",
+            "interruption-cost-analyst"
+          ],
+          "subagent_reports": {
+            "evidence-auditor": {
+              "evidence_ok": true,
+              "already_applied": false,
+              "already_handled": false,
+              "missing_info": [],
+              "findings": [
+                "규칙 평가 ACT/correction",
+                "관련 처리 이력 1건"
+              ]
+            },
+            "interruption-cost-analyst": {
+              "impact": "medium",
+              "cost_of_interrupting": "사용자 승인 1회 요청 (승인 전 외부 행동 없음)",
+              "cost_of_silence": "알리지 않으면 변경된 일정/장소를 모르고 지나칠 수 있음",
+              "reversible": true
+            }
+          },
+          "todos": [
+            "캘린더 조회",
+            "충돌·선호 검사",
+            "이전 판단 대체",
+            "정정 내용으로 재평가",
+            "필요 시 대안·초안 작성",
+            "사용자 승인 요청(Approve/Reject)",
+            "승인 시에만 실행, 결과 trace 기록"
+          ],
+          "plan_source": "write_todos",
           "agrees_with_rules": true,
           "error": null
         }
@@ -484,12 +618,12 @@
         {
           "node": "gate",
           "tool": "deep_agent_judge",
-          "detail": "deep-agents(offline-standin) | 도구 호출 5회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event) | 규칙과 일치"
+          "detail": "deep-agents(offline-standin) | 도구 호출 8회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event, write_todos, task) | 위임: evidence-auditor, interruption-cost-analyst | 계획 출처: write_todos | 규칙과 일치"
         },
         {
           "node": "plan",
           "tool": "write_plan[deep-agent]",
-          "detail": "캘린더 조회 → 충돌·선호 검사 → 이전 판단 대체 → 정정 내용으로 재평가 → 필요 시 대안·초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록"
+          "detail": "[write_todos] 캘린더 조회 → 충돌·선호 검사 → 이전 판단 대체 → 정정 내용으로 재평가 → 필요 시 대안·초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록"
         },
         {
           "node": "analyze",
@@ -602,7 +736,7 @@
       "gate": {
         "verdict": "ACT",
         "reason_code": "deadline_imminent",
-        "reason": "[오프라인 정책] 캘린더·이력·선호 조회 후 규칙 평가 채택 — 마감까지 33.2시간 — 작업 시간 확보 필요",
+        "reason": "[오프라인 정책] 조회·위임(감사 evidence_ok=True, 방해비용 impact=medium) 후 규칙 평가 채택 — 마감까지 33.2시간 — 작업 시간 확보 필요",
         "category": "deadline",
         "judge": {
           "engine": "deep-agents(offline-standin)",
@@ -610,8 +744,42 @@
             "get_event_context",
             "get_preferences",
             "rule_assessment",
-            "lookup_decision_history"
+            "lookup_decision_history",
+            "write_todos",
+            "task",
+            "task"
           ],
+          "delegations": [
+            "evidence-auditor",
+            "interruption-cost-analyst"
+          ],
+          "subagent_reports": {
+            "evidence-auditor": {
+              "evidence_ok": true,
+              "already_applied": false,
+              "already_handled": false,
+              "missing_info": [],
+              "findings": [
+                "규칙 평가 ACT/deadline_imminent",
+                "관련 처리 이력 3건"
+              ]
+            },
+            "interruption-cost-analyst": {
+              "impact": "medium",
+              "cost_of_interrupting": "사용자 승인 1회 요청 (승인 전 외부 행동 없음)",
+              "cost_of_silence": "마감까지 33시간 — 알리지 않으면 작업 시간 확보 기회를 놓침",
+              "reversible": false
+            }
+          },
+          "todos": [
+            "캘린더 조회",
+            "충돌·선호 검사",
+            "마감 전 집중 블록 탐색",
+            "일정 등록안 작성",
+            "사용자 승인 요청(Approve/Reject)",
+            "승인 시에만 실행, 결과 trace 기록"
+          ],
+          "plan_source": "write_todos",
           "agrees_with_rules": true,
           "error": null
         }
@@ -638,12 +806,12 @@
         {
           "node": "gate",
           "tool": "deep_agent_judge",
-          "detail": "deep-agents(offline-standin) | 도구 호출 4회(get_event_context, get_preferences, rule_assessment, lookup_decision_history) | 규칙과 일치"
+          "detail": "deep-agents(offline-standin) | 도구 호출 7회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, write_todos, task) | 위임: evidence-auditor, interruption-cost-analyst | 계획 출처: write_todos | 규칙과 일치"
         },
         {
           "node": "plan",
           "tool": "write_plan[deep-agent]",
-          "detail": "캘린더 조회 → 충돌·선호 검사 → 마감 전 집중 블록 탐색 → 일정 등록안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록"
+          "detail": "[write_todos] 캘린더 조회 → 충돌·선호 검사 → 마감 전 집중 블록 탐색 → 일정 등록안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록"
         },
         {
           "node": "analyze",

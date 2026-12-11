@@ -80,8 +80,12 @@ def test_only_read_only_tools_and_fs_write_denied(tmp_path):
 
 
 def test_agent_may_downgrade_act_to_silent(tmp_path):
-    ans = {"e01": {"verdict": "SILENT", "reason": "사소한 변경으로 판단", "plan": ["대기"]}}
-    t = replay(tmp_path, judge_model=ScriptedModel(answers=ans, seen=[]))
+    # v3: 낮춤(=침묵 결정)은 evidence-auditor 에 위임했고 그 보고가 낮춤을 뒷받침할 때만 인정된다 (그 외는 test_deep_agents_structure.py)
+    from _models import SubModel, TurnModel, task
+    reply = {"verdict": "SILENT", "reason": "사소한 변경으로 판단", "plan": ["대기"]}
+    m = TurnModel(scripts={"e01": {"turns": [[task("evidence-auditor")]], "final": reply}}, seen={})
+    supports = '{"evidence_ok": true, "already_applied": true, "findings": ["이미 반영됨"]}'  # 감사관이 낮춤을 뒷받침
+    t = replay(tmp_path, judge_model=m, judge_kwargs={"subagent_model": SubModel(final=supports, seen={})})
     e = by_id(t)["e01"]
     assert e["outcome"] == "SILENT" and e["gate"]["reason_code"] == "judge_silent"
     assert e["approval"]["requested"] is False and e["executed_actions"] == []

@@ -6,8 +6,8 @@
    입력     : 캘린더 업데이트 c3 {'start': '2026-12-15T15:30', 'end': '2026-12-15T16:30'} by 박팀장
    · intake   extract             {"source": "calendar_update", "cal_ref": "c3", "new_start": "2026-12-15T15:30", "new_end": "2026-12-15T16:30", "change_signal": true, "sender": "park.lead@example.com", "title": "프로젝트 리뷰"}
    · gate     rule_prefilter      ACT / effective_change: 캘린더와 달라지는 실질 변경
-   · gate     deep_agent_judge    deep-agents(offline-standin) | 도구 호출 5회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event) | 규칙과 일치
-   · plan     write_plan[deep-agent] 캘린더 조회 → 충돌·선호 검사 → 대안 슬롯 탐색 → 대안 일정표·회신 초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록
+   · gate     deep_agent_judge    deep-agents(offline-standin) | 도구 호출 8회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event, write_todos, task) | 위임: evidence-auditor, interruption-cost-analyst | 계획 출처: write_todos | 규칙과 일치
+   · plan     write_plan[deep-agent] [write_todos] 캘린더 조회 → 충돌·선호 검사 → 대안 슬롯 탐색 → 대안 일정표·회신 초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록
    · analyze  calendar_lookup     프로젝트 리뷰 현재 12/15(화) 14:00~15:00 @ 판교 오피스
    · analyze  find_conflicts      12/15(화) 15:30~16:30 @ 판교 오피스 → 12/15(화) 16:00~17:00 와 겹침
    · propose  find_alternatives   원안 가능, 대안 12/15(화) 13:30~14:30, 12/15(화) 18:00~19:00, 12/15(화) 11:00~12:00
@@ -60,7 +60,7 @@
    입력     : 메일 «[공지] 다음 주 일정 변경 예정 안내» from admin@company.example
    · intake   extract             {"source": "email", "change_signal": true, "sender": "admin@company.example"}
    · gate     rule_prefilter      HOLD / info_insufficient: 변경 신호는 있으나 대상 일정·새 시각/장소를 특정할 수 없음
-   · gate     deep_agent_judge    deep-agents(offline-standin) | 도구 호출 4회(get_event_context, get_preferences, rule_assessment, lookup_decision_history) | 규칙과 일치
+   · gate     deep_agent_judge    deep-agents(offline-standin) | 도구 호출 7회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, write_todos, task) | 위임: evidence-auditor, interruption-cost-analyst | 계획 출처: - | 규칙과 일치
    ⇒ 결과   : ⏸  보류(HOLD)
 
 ━━ [5/7] e05 · 2026-12-10T08:30 · email
@@ -68,8 +68,8 @@
    입력     : 메일 «[독서 스터디] 12/16 모임 장소 변경 안내» from study.host@example.com
    · intake   extract             {"source": "email", "cal_ref": "c4", "new_location": "일산 북카페", "change_signal": true, "sender": "study.host@example.com", "title": "독서 스터디"}
    · gate     rule_prefilter      ACT / effective_change: 캘린더와 달라지는 실질 변경
-   · gate     deep_agent_judge    deep-agents(offline-standin) | 도구 호출 5회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event) | 규칙과 일치
-   · plan     write_plan[deep-agent] 캘린더 조회 → 충돌·선호 검사 → 대안 슬롯 탐색 → 대안 일정표·회신 초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록
+   · gate     deep_agent_judge    deep-agents(offline-standin) | 도구 호출 8회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event, write_todos, task) | 위임: evidence-auditor, interruption-cost-analyst | 계획 출처: write_todos | 규칙과 일치
+   · plan     write_plan[deep-agent] [write_todos] 캘린더 조회 → 충돌·선호 검사 → 대안 슬롯 탐색 → 대안 일정표·회신 초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록
    · analyze  calendar_lookup     독서 스터디 현재 12/16(수) 19:00~21:00 @ 판교 스터디카페
    · analyze  find_conflicts      12/16(수) 19:00~21:00 @ 일산 북카페 → 충돌 없음
    · analyze  location_check      일산 북카페: 편도 70분, 판교→일산 편도 70분 > 허용 50분; 선호 지역(판교, 분당, 강남) 밖: 일산
@@ -106,8 +106,8 @@
    입력     : 메일 «[정정] 독서 스터디 장소 정정 안내» from study.host@example.com
    · intake   extract             {"source": "email", "cal_ref": "c4", "new_location": "분당 북카페", "is_correction": true, "change_signal": true, "sender": "study.host@example.com", "title": "독서 스터디"}
    · gate     rule_prefilter      ACT / correction: 정정 공지 — 이전 판단을 대체하고 재평가
-   · gate     deep_agent_judge    deep-agents(offline-standin) | 도구 호출 5회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event) | 규칙과 일치
-   · plan     write_plan[deep-agent] 캘린더 조회 → 충돌·선호 검사 → 이전 판단 대체 → 정정 내용으로 재평가 → 필요 시 대안·초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록
+   · gate     deep_agent_judge    deep-agents(offline-standin) | 도구 호출 8회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, get_calendar_event, write_todos, task) | 위임: evidence-auditor, interruption-cost-analyst | 계획 출처: write_todos | 규칙과 일치
+   · plan     write_plan[deep-agent] [write_todos] 캘린더 조회 → 충돌·선호 검사 → 이전 판단 대체 → 정정 내용으로 재평가 → 필요 시 대안·초안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록
    · analyze  calendar_lookup     독서 스터디 현재 12/16(수) 19:00~21:00 @ 판교 스터디카페
    · analyze  find_conflicts      12/16(수) 19:00~21:00 @ 분당 북카페 → 충돌 없음
    · analyze  location_check      분당 북카페: 편도 15분, 선호 지역·허용 이동시간 이내
@@ -130,8 +130,8 @@
    입력     : 할 일 마감 «분기 보고서 제출» due 2026-12-11T18:00
    · intake   extract             {"source": "task_deadline", "title": "분기 보고서 제출", "due": "2026-12-11T18:00", "estimated_min": 120, "status": "open"}
    · gate     rule_prefilter      ACT / deadline_imminent: 마감까지 33.2시간 — 작업 시간 확보 필요
-   · gate     deep_agent_judge    deep-agents(offline-standin) | 도구 호출 4회(get_event_context, get_preferences, rule_assessment, lookup_decision_history) | 규칙과 일치
-   · plan     write_plan[deep-agent] 캘린더 조회 → 충돌·선호 검사 → 마감 전 집중 블록 탐색 → 일정 등록안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록
+   · gate     deep_agent_judge    deep-agents(offline-standin) | 도구 호출 7회(get_event_context, get_preferences, rule_assessment, lookup_decision_history, write_todos, task) | 위임: evidence-auditor, interruption-cost-analyst | 계획 출처: write_todos | 규칙과 일치
+   · plan     write_plan[deep-agent] [write_todos] 캘린더 조회 → 충돌·선호 검사 → 마감 전 집중 블록 탐색 → 일정 등록안 작성 → 사용자 승인 요청(Approve/Reject) → 승인 시에만 실행, 결과 trace 기록
    · analyze  find_focus_blocks   필요 120분, 블록 최대 120분 → 12/10(목) 09:30~11:30
    · propose  build_focus_plan    블록 1개, 대체안 2개
    · approval interrupt           사용자 응답: approve

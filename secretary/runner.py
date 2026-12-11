@@ -23,7 +23,7 @@ def load_json(path) -> object:
 
 def run_replay(events_path, calendar_path, prefs_path, travel_path, approval_mode="scripted",
                approvals_path=None, out_dir="out", refiner_factory=None, verbose=True, tag="",
-               judge_mode="deep-agent", judge_model=None) -> dict:
+               judge_mode="deep-agent", judge_model=None, judge_kwargs=None) -> dict:
     prefs, events = load_json(prefs_path), load_json(events_path)
     out = Path(out_dir)
     rt = Runtime(prefs=prefs, geo=Geo(load_json(travel_path)), cal=CalendarStore(load_json(calendar_path)),
@@ -32,7 +32,7 @@ def run_replay(events_path, calendar_path, prefs_path, travel_path, approval_mod
         rt.refiner = refiner_factory(rt.cal.snapshot)
     if judge_mode == "deep-agent":
         from .deep_judge import DeepJudge
-        rt.judge = DeepJudge(rt, model=judge_model)
+        rt.judge = DeepJudge(rt, model=judge_model, **(judge_kwargs or {}))  # subagent_model·require_audit_for_silence 등
     graph = build_graph(rt)
     approver = make_approver(approval_mode, approvals_path)
     events = sorted(events, key=lambda e: e["received_at"])  # 수신 시각 순으로 재생
